@@ -47,3 +47,25 @@ app.*.map.json
 # Environment variables
 .env
 .env.*
+
+# Archivos de configuración local y secretos
+.env
+lib/config.dart
+
+# Metadatos de IDEs y editores
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Archivos generados por Flutter
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.dart_tool/
+
+# Registros y artefactos de prueba
+coverage/
+*.log

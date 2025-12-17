@@ -10,7 +10,9 @@ Un cliente de Spotify moderno y funcional construido con Flutter. Esta aplicaci�
 -   [Estructura del Proyecto](#estructura-del-proyecto)
 -   [Guía de Inicio Rápido](#guía-de-inicio-rápido)
     -   [Prerrequisitos](#prerrequisitos)
-    -   [Configuración del Entorno](#configuración-del-entorno)
+    -   [Configuración de la App de Spotify](#configuración-de-la-app-de-spotify)
+    -   [Configuración del Entorno Local](#configuración-del-entorno-local)
+    -   [Configuración Nativa (Android & iOS)](#configuración-nativa-android--ios)
     -   [Instalación y Ejecución](#instalación-y-ejecución)
 -   [Guía de Contribución](#guía-de-contribución)
 -   [Licencia](#licencia)
@@ -38,6 +40,7 @@ Un cliente de Spotify moderno y funcional construido con Flutter. Esta aplicaci�
 -   **Lenguaje**: [Dart](https://dart.dev/) (v3.x.x)
 -   **Arquitectura**: Arquitectura Limpia (Capas de UI, Lógica de Negocio y Datos).
 -   **Gestión de Estado**: [Provider](https://pub.dev/packages/provider) para una gestión de estado reactiva y eficiente, utilizando `ChangeNotifier`.
+-   **Gestión de Secretos**: [flutter_dotenv](https://pub.dev/packages/flutter_dotenv) para cargar variables de entorno desde un archivo `.env`.
 -   **Cliente HTTP**: [dio](https://pub.dev/packages/dio) para realizar peticiones a la API de Spotify, con manejo de interceptores para la autenticación.
 -   **API**: [Spotify Web API](https://developer.spotify.com/documentation/web-api/) para todas las interacciones con los datos de Spotify.
 
@@ -54,7 +57,8 @@ El proyecto está organizado siguiendo los principios de la Arquitectura Limpia 
     -   `screens/`: Widgets que representan una pantalla completa (ej. `home_screen.dart`, `player_screen.dart`).
     -   `widgets/`: Widgets reutilizables y componentes de UI más pequeños (ej. `track_tile.dart`, `playback_controls.dart`).
 -   `lib/utils/`: Clases de utilidad, constantes, extensiones y helpers que se usan en toda la aplicación.
--   `lib/config.dart`: **(Archivo local, no versionado)** Contiene las credenciales de la API.
+-   `.env`: **(Archivo local, no versionado)** Contiene las credenciales de la API.
+-   `.env.example`: Plantilla para el archivo `.env`.
 
 ## Guía de Inicio Rápido
 
@@ -67,7 +71,13 @@ Sigue estos pasos para configurar y ejecutar el proyecto en tu máquina local.
 -   Una cuenta de Spotify (se recomienda Premium para un acceso completo a la API).
 -   Un editor de código como [VS Code](https://code.visualstudio.com/) con la extensión de Flutter.
 
-### Configuración del Entorno
+### Configuración de la App de Spotify
+
+1.  Ve al [Dashboard de Desarrolladores de Spotify](https://developer.spotify.com/dashboard) y haz clic en "Create App".
+2.  Copia tu `Client ID` y `Client Secret`. Los necesitarás más adelante.
+3.  Ve a "Edit Settings" y en el campo `Redirect URIs`, añade la siguiente URL: `mi.spotify.app://callback`. Este es un esquema de URL personalizado que permitirá a Spotify redirigir al usuario de vuelta a tu aplicación después de iniciar sesión.
+
+### Configuración del Entorno Local
 
 1.  **Clona el repositorio:**
     ```sh
@@ -75,24 +85,46 @@ Sigue estos pasos para configurar y ejecutar el proyecto en tu máquina local.
     cd mi_spotify_app
     ```
 
-2.  **Crea y configura tu aplicación de Spotify:**
-    -   Ve al [Dashboard de Desarrolladores de Spotify](https://developer.spotify.com/dashboard) y haz clic en "Create App".
-    -   Copia tu `Client ID` y `Client Secret`.
-    -   Ve a "Edit Settings" y en el campo `Redirect URIs`, añade la siguiente URL: `http://localhost:8888/callback`.
+2.  **Configura las credenciales:**
+    -   En la raíz del proyecto, crea una copia del archivo `.env.example` y renómbrala a `.env`.
+    -   Abre el archivo `.env` y reemplaza los placeholders con tus credenciales de Spotify:
+        ```
+        SPOTIFY_CLIENT_ID="TU_CLIENT_ID_DE_SPOTIFY"
+        SPOTIFY_CLIENT_SECRET="TU_CLIENT_SECRET_DE_SPOTIFY"
+        SPOTIFY_REDIRECT_URI="mi.spotify.app://callback"
+        ```
+    -   **Importante**: El archivo `.env` está incluido en `.gitignore` para evitar exponer tus credenciales. Nunca compartas este archivo.
 
-3.  **Configura las credenciales en el proyecto:**
-    -   Crea un nuevo archivo en `lib/config.dart`.
-    -   Pega el siguiente código y reemplaza los placeholders con tus credenciales:
-        ```dart
-        // filepath: lib/config.dart
-        const String spotifyClientId = 'TU_CLIENT_ID_DE_SPOTIFY';
-        const String spotifyClientSecret = 'TU_CLIENT_SECRET_DE_SPOTIFY';
-        const String spotifyRedirectUri = 'http://localhost:8888/callback';
-        ```
-    -   **Importante**: Para evitar exponer tus credenciales, asegúrate de que el archivo `lib/config.dart` esté incluido en tu `.gitignore`. Si el archivo `.gitignore` no lo incluye, añade la siguiente línea:
-        ```
-        /lib/config.dart
-        ```
+### Configuración Nativa (Android & iOS)
+
+Para que la redirección de la autenticación de Spotify funcione, necesitas realizar una configuración específica en las plataformas nativas.
+
+#### Android
+
+1.  Abre el archivo `android/app/src/main/AndroidManifest.xml`.
+2.  Dentro de la etiqueta `<activity>` principal (la que tiene el `android.intent.action.MAIN`), añade el siguiente `<intent-filter>` para registrar el esquema de URL personalizado. Esto permite que la app responda cuando Spotify redirige a `mi.spotify.app://callback`.
+
+    ```xml
+    <!-- android/app/src/main/AndroidManifest.xml -->
+    <activity ...>
+        <!-- ... otros intent-filter ... -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="mi.spotify.app" android:host="callback" />
+        </intent-filter>
+    </activity>
+    ```
+
+#### iOS
+
+1.  Abre el proyecto de iOS en Xcode (`ios/Runner.xcworkspace`).
+2.  Selecciona `Runner` en el navegador de proyectos, luego ve a la pestaña `Info`.
+3.  Expande la sección `URL Types` y haz clic en el botón `+` para añadir un nuevo tipo de URL.
+4.  En el campo `URL Schemes`, introduce `mi.spotify.app`. El campo `Identifier` puede dejarse en blanco o puedes usar el identificador de tu bundle (ej. `com.example.miSpotifyApp`).
+
+    
 
 ### Instalación y Ejecución
 
